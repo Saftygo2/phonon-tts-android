@@ -135,7 +135,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phonon-tts-${{ matrix.abi }}-debug-signed
-          path: android/tts-engine/build/outputs/apk/release/*-signed.apk
+          path: android/tts-engine/build/outputs/apk/release/*-release.apk
           retention-days: 30
 
       - name: Upload unsigned APK artifact (${{ matrix.abi }})
