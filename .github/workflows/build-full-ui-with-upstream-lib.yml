@@ -1,0 +1,266 @@
+name: Build Full UI App with Upstream Native Library
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'Git ref (branch/tag/commit) from gradium-ai/xn-ptts for native lib'
+        required: true
+        default: 'main'
+        type: string
+      fork_ref:
+        description: 'Git ref from Zwiebelrostbraten/phonon-tts-android for UI app'
+        required: true
+        default: 'main'
+        type: string
+
+permissions:
+  contents: write
+
+env:
+  RUST_VERSION: "1.99.1"
+  CARGO_NDK_VERSION: "4.1.2"
+  JAVA_VERSION: "17"
+
+jobs:
+  build-native-lib:
+    name: Build libptts_ffi.so from Upstream xn-ptts
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    outputs:
+      jniLibs_path: ${{ steps.set-output.outputs.jniLibs_path }}
+    steps:
+      - name: Checkout upstream xn-ptts
+        uses: actions/checkout@v4
+        with:
+          repository: gradium-ai/xn-ptts
+          ref: ${{ github.event.inputs.upstream_ref }}
+          submodules: recursive
+
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: aarch64-linux-android, x86_64-linux-android
+          components: rust-src
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version ${{ env.CARGO_NDK_VERSION }} --locked
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27b
+
+      - name: Cache cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-xn-ptts-${{ hashFiles('**/Cargo.lock') }}-${{ matrix.abi }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-xn-ptts-
+
+      - name: Build libptts_ffi.so (${{ matrix.abi }})
+        working-directory: ./android
+        env:
+          ARM64_FEATURES: "+dotprod,+fp16"
+        run: |
+          export CARGO_TARGET_DIR=$(pwd)/../target
+          export COMMON="-C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="$COMMON -C target-cpu=generic${ARM64_FEATURES:+ -C target-feature=$ARM64_FEATURES}"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="$COMMON -C target-cpu=x86-64"
+          unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
+          rm -rf android/jniLibs
+          cargo ndk \
+            --platform 24 \
+            -t ${{ matrix.abi }} \
+            -o android/jniLibs \
+            build --release -p ptts-ffi
+          du -sh android/jniLibs/*/libptts_ffi.so
+
+      - name: Upload native lib artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-lib-${{ matrix.abi }}
+          path: android/jniLibs/${{ matrix.abi }}/libptts_ffi.so
+          retention-days: 7
+
+      - name: Set output path
+        id: set-output
+        run: |
+          echo "jniLibs_path=android/jniLibs" >> $GITHUB_OUTPUT
+
+  build-app:
+    name: Build Community Fork App with Upstream Native Lib
+    needs: build-native-lib
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - name: Checkout community fork (UI app)
+        uses: actions/checkout@v4
+        with:
+          repository: Zwiebelrostbraten/phonon-tts-android
+          ref: ${{ github.event.inputs.fork_ref }}
+          submodules: recursive
+
+      - name: Download native lib for ${{ matrix.abi }}
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-lib-${{ matrix.abi }}
+          path: android/jniLibs/${{ matrix.abi }}
+
+      - name: Verify native lib
+        run: |
+          ls -la android/jniLibs/${{ matrix.abi }}/libptts_ffi.so
+          file android/jniLibs/${{ matrix.abi }}/libptts_ffi.so
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27b
+
+      - name: Install Android build-tools (for apksigner)
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;36.0.0" "platforms;android-36"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-fork-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-fork-
+
+      - name: Assemble Release APK (${{ matrix.abi }})
+        working-directory: ./android/tts-engine
+        run: |
+          ./gradlew assembleRelease \
+            -PabiFilters=${{ matrix.abi }} \
+            --no-daemon \
+            --info
+
+      - name: Generate debug keystore
+        id: keystore
+        run: |
+          KEYSTORE_PATH=$(pwd)/debug.keystore
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          echo "keystore_path=$KEYSTORE_PATH" >> $GITHUB_OUTPUT
+
+      - name: Sign APK with debug keystore
+        working-directory: ./android/tts-engine
+        run: |
+          APK_UNSIGNED=$(ls build/outputs/apk/release/*.apk | head -1)
+          APK_SIGNED="${APK_UNSIGNED/-unsigned/}"
+          /usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign \
+            --ks ${{ steps.keystore.outputs.keystore_path }} \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$APK_SIGNED" \
+            "$APK_UNSIGNED"
+          echo "signed_apk=$APK_SIGNED" >> $GITHUB_OUTPUT
+
+      - name: Upload signed APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonon-tts-full-ui-${{ matrix.abi }}-debug-signed
+          path: android/tts-engine/build/outputs/apk/release/*-release.apk
+          retention-days: 30
+
+      - name: Upload unsigned APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonon-tts-full-ui-${{ matrix.abi }}-unsigned
+          path: android/tts-engine/build/outputs/apk/release/*-unsigned.apk
+          retention-days: 30
+
+  release:
+    name: Create Release
+    needs: build-app
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download all APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: phonon-tts-full-ui-*
+          merge-multiple: true
+
+      - name: Verify artifacts
+        run: |
+          ls -la artifacts/
+          test -f artifacts/app-arm64-v8a-release.apk
+          test -f artifacts/app-x86_64-release.apk
+          test -f artifacts/app-arm64-v8a-release-unsigned.apk
+          test -f artifacts/app-x86_64-release-unsigned.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Phonon TTS Full UI (with Polish) ${{ github.run_number }}
+          tag_name: full-ui-build-${{ github.run_number }}
+          body: |
+            **Full UI App with Polish Language Support**
+            
+            Built from:
+            - **Native library**: gradium-ai/xn-ptts@${{ github.event.inputs.upstream_ref }} (has Polish `pl` language support)
+            - **UI app**: Zwiebelrostbraten/phonon-tts-android@${{ github.event.inputs.fork_ref }} (full voice selection, preview, model download UI)
+            
+            **Signed (debug keystore) APKs** — ready to install directly:
+            - `app-arm64-v8a-release.apk` — 64-bit ARM (phones)
+            - `app-x86_64-release.apk` — emulator / Intel
+            
+            **Unsigned APKs** — for custom signing:
+            - `app-arm64-v8a-release-unsigned.apk`
+            - `app-x86_64-release-unsigned.apk`
+            
+            **Install (signed):**
+            ```bash
+            adb install app-arm64-v8a-release.apk
+            ```
+            
+            **Features:**
+            - Full voice selection UI with categories (Polish, English, Spanish, French, German, Portuguese, Characters)
+            - Voice preview / test playback
+            - Model download from Hugging Face
+            - Polish voices: Karolina, Marta, Natalia, Paweł, Łukasz, Michał
+            - Uses your own HF_TOKEN for gated models (phonon-40m-pl, etc.)
+            
+            Debug keystore: CN=Android Debug,O=Android,C=US (storepass=android, keypass=android)
+          files: |
+            artifacts/app-arm64-v8a-release.apk
+            artifacts/app-x86_64-release.apk
+            artifacts/app-arm64-v8a-release-unsigned.apk
+            artifacts/app-x86_64-release-unsigned.apk
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
