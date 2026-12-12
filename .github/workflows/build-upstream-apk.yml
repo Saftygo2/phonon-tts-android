@@ -103,35 +103,11 @@ jobs:
         run: |
           ./gradlew :tts-engine:assembleRelease             -PabiFilters=${{ matrix.abi }}             --no-daemon             --info
 
-      - name: Generate debug keystore
-        id: keystore
-        run: |
-          KEYSTORE_PATH=$(pwd)/debug.keystore
-          if [ ! -f "$KEYSTORE_PATH" ]; then
-            keytool -genkeypair -v               -keystore "$KEYSTORE_PATH"               -alias androiddebugkey               -keyalg RSA -keysize 2048 -validity 10000               -storepass android -keypass android               -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          echo "keystore_path=$KEYSTORE_PATH" >> $GITHUB_OUTPUT
-
-      - name: Sign APK with debug keystore
-        working-directory: ./android/tts-engine
-        run: |
-          APK_UNSIGNED=$(ls build/outputs/apk/release/*-unsigned.apk | head -1)
-          APK_SIGNED="${APK_UNSIGNED/-unsigned/}"
-          /usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign             --ks ${{ steps.keystore.outputs.keystore_path }}             --ks-pass pass:android             --key-pass pass:android             --out "$APK_SIGNED"             "$APK_UNSIGNED"
-          echo "signed_apk=$APK_SIGNED" >> $GITHUB_OUTPUT
-
-      - name: Upload signed APK artifact (${{ matrix.abi }})
+      - name: Upload Release APK artifact (${{ matrix.abi }})
         uses: actions/upload-artifact@v4
         with:
-          name: xn-ptts-tts-${{ matrix.abi }}-debug-signed
+          name: xn-ptts-tts-${{ matrix.abi }}-release
           path: android/tts-engine/build/outputs/apk/release/*-release.apk
-          retention-days: 30
-
-      - name: Upload unsigned APK artifact (${{ matrix.abi }})
-        uses: actions/upload-artifact@v4
-        with:
-          name: xn-ptts-tts-${{ matrix.abi }}-unsigned
-          path: android/tts-engine/build/outputs/apk/release/*-unsigned.apk
           retention-days: 30
 
   release:
