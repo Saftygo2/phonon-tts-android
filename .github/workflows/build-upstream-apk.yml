@@ -84,30 +84,65 @@ jobs:
 
       - name: Build libptts_ffi.so (${{ matrix.abi }})
         working-directory: ./android
-        env:
-          # Per-target RUSTFLAGS matching upstream android/build.sh
-          CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS: -C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384 -C target-feature=+dotprod,+fp16
-          CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS: -C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384 -C target-cpu=x86-64
-          # Unset RUSTFLAGS to avoid overriding per-target flags
-          RUSTFLAGS: ""
-          CARGO_ENCODED_RUSTFLAGS: ""
         run: |
-          # Build both targets as upstream does, but we only need one per matrix job
-          # cargo-ndk skips copy when file is newer, so clean first for correct flags
-          rm -rf jniLibs
-          cargo ndk             --platform 24             -t ${{ matrix.abi }}             -o jniLibs             build --release -p ptts-ffi
-          ls -la jniLibs/${{ matrix.abi }}/libptts_ffi.so
+          export CARGO_TARGET_DIR=$(pwd)/../target
+          export RUSTFLAGS="${RUSTFLAGS} -C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384"
+          if [ "${{ matrix.abi }}" = "arm64-v8a" ]; then
+            export RUSTFLAGS="${RUSTFLAGS} -C target-feature=+dotprod,+fp16"
+          fi
+          cargo ndk \
+            --platform 24 \
+            -t ${{ matrix.abi }} \
+            -o tts-engine/src/main/jniLibs \
+            build --release -p ptts-ffi
 
       - name: Assemble Release APK (${{ matrix.abi }})
-        working-directory: ./android
+        working-directory: ./android/tts-engine
         run: |
-          ./gradlew :tts-engine:assembleRelease             -PabiFilters=${{ matrix.abi }}             --no-daemon             --info
+          ./gradlew assembleRelease \
+            -PabiFilters=${{ matrix.abi }} \
+            --no-daemon \
+            --info
 
-      - name: Upload Release APK artifact (${{ matrix.abi }})
+      - name: Generate debug keystore
+        id: keystore
+        run: |
+          KEYSTORE_PATH=$(pwd)/debug.keystore
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          echo "keystore_path=$KEYSTORE_PATH" >> $GITHUB_OUTPUT
+
+      - name: Sign APK with debug keystore
+        working-directory: ./android/tts-engine
+        run: |
+          APK_UNSIGNED=$(ls build/outputs/apk/release/*.apk | head -1)
+          APK_SIGNED="${APK_UNSIGNED/-unsigned/}"
+          /usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign \
+            --ks ${{ steps.keystore.outputs.keystore_path }} \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$APK_SIGNED" \
+            "$APK_UNSIGNED"
+          echo "signed_apk=$APK_SIGNED" >> $GITHUB_OUTPUT
+
+      - name: Upload signed APK artifact (${{ matrix.abi }})
         uses: actions/upload-artifact@v4
         with:
-          name: xn-ptts-tts-${{ matrix.abi }}-release
+          name: xn-ptts-tts-${{ matrix.abi }}-debug-signed
           path: android/tts-engine/build/outputs/apk/release/*-release.apk
+          retention-days: 30
+
+      - name: Upload unsigned APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: xn-ptts-tts-${{ matrix.abi }}-unsigned
+          path: android/tts-engine/build/outputs/apk/release/*-unsigned.apk
           retention-days: 30
 
   release:
@@ -125,11 +160,11 @@ jobs:
 
       - name: Verify artifacts
         run: |
-          find artifacts -name "*.apk" -type f
-          test -f artifacts/app-arm64-v8a-release.apk || find artifacts -name "*arm64*release*.apk" -not -name "*unsigned*" | head -1
-          test -f artifacts/app-x86_64-release.apk || find artifacts -name "*x86*release*.apk" -not -name "*unsigned*" | head -1
-          test -f artifacts/app-arm64-v8a-release-unsigned.apk || find artifacts -name "*arm64*unsigned*.apk" | head -1
-          test -f artifacts/app-x86_64-release-unsigned.apk || find artifacts -name "*x86*unsigned*.apk" | head -1
+          ls -la artifacts/
+          test -f artifacts/app-arm64-v8a-release.apk
+          test -f artifacts/app-x86_64-release.apk
+          test -f artifacts/app-arm64-v8a-release-unsigned.apk
+          test -f artifacts/app-x86_64-release-unsigned.apk
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
