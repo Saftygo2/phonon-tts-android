@@ -100,11 +100,45 @@ jobs:
             --no-daemon \
             --info
 
-      - name: Upload APK artifact (${{ matrix.abi }})
+      - name: Generate debug keystore
+        id: keystore
+        run: |
+          KEYSTORE_PATH=$(pwd)/debug.keystore
+          if [ ! -f "$KEYSTORE_PATH" ]; then
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          echo "keystore_path=$KEYSTORE_PATH" >> $GITHUB_OUTPUT
+
+      - name: Sign APK with debug keystore
+        working-directory: ./android/tts-engine
+        run: |
+          APK_UNSIGNED=$(ls build/outputs/apk/release/*.apk | head -1)
+          APK_SIGNED="${APK_UNSIGNED/-unsigned/}"
+          ~/Android/Sdk/build-tools/34.0.0/apksigner sign \
+            --ks ${{ steps.keystore.outputs.keystore_path }} \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --out "$APK_SIGNED" \
+            "$APK_UNSIGNED"
+          echo "signed_apk=$APK_SIGNED" >> $GITHUB_OUTPUT
+
+      - name: Upload signed APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonon-tts-${{ matrix.abi }}-debug-signed
+          path: android/tts-engine/build/outputs/apk/release/*-signed.apk
+          retention-days: 30
+
+      - name: Upload unsigned APK artifact (${{ matrix.abi }})
         uses: actions/upload-artifact@v4
         with:
           name: phonon-tts-${{ matrix.abi }}-unsigned
-          path: android/tts-engine/build/outputs/apk/release/*.apk
+          path: android/tts-engine/build/outputs/apk/release/*-unsigned.apk
           retention-days: 30
 
   release:
@@ -118,12 +152,14 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts
-          pattern: phonon-tts-*-unsigned
+          pattern: phonon-tts-*
           merge-multiple: true
 
       - name: Verify artifacts
         run: |
           ls -la artifacts/
+          test -f artifacts/app-arm64-v8a-release.apk
+          test -f artifacts/app-x86_64-release.apk
           test -f artifacts/app-arm64-v8a-release-unsigned.apk
           test -f artifacts/app-x86_64-release-unsigned.apk
 
@@ -133,19 +169,24 @@ jobs:
           name: Phonon TTS ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           body: |
-            Unsigned release APKs (manual signing required).
-            
-            **Installation:**
-            1. Download the APK for your architecture
-            2. Sign it: `apksigner sign --ks your.keystore --out signed.apk unsigned.apk`
-            3. Install: `adb install signed.apk`
-            
-            **Architectures:**
-            - `arm64-v8a` — modern 64-bit ARM devices (most phones since 2016)
-            - `x86_64` — emulators and Intel-based devices
-            
+            **Signed (debug keystore) APKs** — ready to install directly:
+            - `app-arm64-v8a-release.apk` — 64-bit ARM (phones)
+            - `app-x86_64-release.apk` — emulator / Intel
+
+            **Unsigned APKs** — for custom signing:
+            - `app-arm64-v8a-release-unsigned.apk`
+            - `app-x86_64-release-unsigned.apk`
+
+            **Install (signed):**
+            ```bash
+            adb install app-arm64-v8a-release.apk
+            ```
+
             **Models:** Uses your own HF_TOKEN for gated models (phonon-40m-pl, phonon-40m-de, etc.)
+            Debug keystore: CN=Android Debug,O=Android,C=US (storepass=android, keypass=android)
           files: |
+            artifacts/app-arm64-v8a-release.apk
+            artifacts/app-x86_64-release.apk
             artifacts/app-arm64-v8a-release-unsigned.apk
             artifacts/app-x86_64-release-unsigned.apk
           draft: false
