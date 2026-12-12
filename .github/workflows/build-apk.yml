@@ -93,7 +93,7 @@ jobs:
             build --release -p ptts-ffi
 
       - name: Assemble Release APK (${{ matrix.abi }})
-        working-directory: ./android
+        working-directory: ./android/tts-engine
         run: |
           ./gradlew assembleRelease \
             -PabiFilters=${{ matrix.abi }} \
