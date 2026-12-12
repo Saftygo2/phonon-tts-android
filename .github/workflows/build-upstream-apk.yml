@@ -16,7 +16,7 @@ env:
   RUST_VERSION: "1.99.1"
   CARGO_NDK_VERSION: "4.1.2"
   JAVA_VERSION: "17"
-  GRA@�E_VERSION: "8.7"
+  GRA@ÌE_VERSION: "8.7"
 
 jobs:
   build:
@@ -90,7 +90,7 @@ jobs:
           if [ "${{ matrix.abi }}" = "arm64-v8a" ]; then
             export RUSTFLAGS="${RUSTFLAGS} -C target-feature=+dotprod,+fp16"
           fi
-          cargo ndd \
+          cargo ndk \
             --platform 24 \
             -t ${{ matrix.abi }} \
             -o tts-engine/src/main/jniLibs \
@@ -172,11 +172,11 @@ jobs:
           name: xn-ptts TTS Engine ${{ github.run_number }}
           tag_name: xn-ptts-build-${{ github.run_number }}
           body: |
-            **Signed (debug keystore) APKs** — ready to install directly:
-            - `app-arm64-v8a-release.apk` — 64-bit ARM (phones)
-            - `app-x86_64-release.apk` — emulator / Intel
+            **Signed (debug keystore) APKs** â€” ready to install directly:
+            - `app-arm64-v8a-release.apk` â€” 64-bit ARM (phones)
+            - `app-x86_64-release.apk` â€” emulator / Intel
 
-            **Unsigned APKs** — for custom signing:
+            **Unsigned APKs** â€” for custom signing:
             - `app-arm64-v8a-release-unsigned.apk`
             - `app-x86_64-release-unsigned.apk`
 
