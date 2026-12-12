@@ -54,12 +54,9 @@ jobs:
         with:
           ndk-version: r27b
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 36
-          ndk-version: r27b
-          build-tools: 36.0.0
+      - name: Install Android build-tools (for apksigner)
+        run: |
+          yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;36.0.0" "platforms;android-36"
 
       - name: Cache cargo dependencies
         uses: actions/cache@v4
@@ -123,12 +120,10 @@ jobs:
 
       - name: Sign APK with debug keystore
         working-directory: ./android/tts-engine
-        env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME }}
         run: |
           APK_UNSIGNED=$(ls build/outputs/apk/release/*.apk | head -1)
           APK_SIGNED="${APK_UNSIGNED/-unsigned/}"
-          $ANDROID_HOME/build-tools/36.0.0/apksigner sign \
+          /usr/local/lib/android/sdk/build-tools/36.0.0/apksigner sign \
             --ks ${{ steps.keystore.outputs.keystore_path }} \
             --ks-pass pass:android \
             --key-pass pass:android \
