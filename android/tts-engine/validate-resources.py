@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 app = Path(__file__).resolve().parent
 res = app / 'src/main/res'
-locales = ['en', 'de', 'fr', 'es', 'pt']
+locales = ['en', 'de', 'fr', 'es', 'pt', 'pl']
 sets = {}
 for lang in locales:
     path = res / ('values' if lang == 'en' else f'values-{lang}') / 'strings.xml'
@@ -17,19 +17,19 @@ for lang in locales:
     sets[lang] = strings
 base = sets['en']
 assert all(strings['about_fork'].startswith('1.1.0 · ') for strings in sets.values())
-assert len(base) == 74 and 'prefer_language' not in base
+assert len(base) == 75 and 'prefer_language' not in base
 pattern = r'%(?:\d+\$)?[\d.]*[a-zA-Z%]'
 for lang, strings in sets.items():
     assert strings.keys() == base.keys(), f'Key mismatch: {lang}'
     for key, text in strings.items():
         assert sorted(re.findall(pattern, text)) == sorted(re.findall(pattern, base[key])), (lang, key)
         assert text.strip(), (lang, key, 'empty translation')
-assert sorted(p.name for p in res.glob('values-*/strings.xml')) == ['strings.xml'] * 4
+assert sorted(p.name for p in res.glob('values-*/strings.xml')) == ['strings.xml'] * 5
 config = ET.parse(res / 'xml/locales_config.xml').getroot()
 assert [e.attrib['{http://schemas.android.com/apk/res/android}name'] for e in config] == locales
 source = (app / 'src/main/java/ai/gradium/phonon/tts/ModelCatalog.kt').read_text()
 pins = json.loads((app / 'src/test/resources/catalog-pins.json').read_text())
-assert source.count('        DownloadModel(') == len(pins) == 7
+assert source.count('        DownloadModel(') == len(pins) == 8
 for model in pins:
     assert f'"{model["id"]}"' in source
     assert f'"gradium/{model["id"]}"' in source
@@ -37,7 +37,7 @@ for model in pins:
     for f in model['files']:
         line = f'ModelFile("{f["name"]}", {f["size"]}, "{f["hash"]}", {str(f["gitBlob"]).lower()})'
         assert line in source, (model['id'], f['name'])
-print(f'PASS: {len(base)} strings × 5 locales; format parity; localeConfig; 7 pinned Q8 catalogs with exact sizes and hashes')
+print(f'PASS: {len(base)} strings × 6 locales; format parity; localeConfig; 8 pinned Q8 catalogs with exact sizes and hashes')
 
 # All public assets are pinned, hash-verified, unique, and represented exactly once.
 import hashlib
@@ -45,10 +45,10 @@ from collections import Counter
 assets = app / 'src/main/assets'
 manifest = json.loads((assets / 'voices-manifest.json').read_text())
 voices = manifest['voices']
-assert manifest['revision'] == '0ee17205f254b5abc43b266c8a0f215565c352f7'
-assert Counter(v['language'] for v in voices) == dict(en=37, es=25, de=13, fr=15, pt=12)
-assert len({v['name'] for v in voices}) == len({v['asset'] for v in voices}) == 102
-assert sum(v['bytes'] for v in voices) == 26125872
+assert manifest['revision'] == 'bedb08b99d9e5470eb17fc0005b0049c7e54f748'
+assert Counter(v['language'] for v in voices) == dict(en=37, es=25, de=13, fr=15, pt=12, pl=6)
+assert len({v['name'] for v in voices}) == len({v['asset'] for v in voices}) == 108
+assert sum(v['bytes'] for v in voices) == 27662688
 for voice in voices:
     assert re.fullmatch(r'voices/[A-Za-z0-9_-]+\.safetensors', voice['filename'])
     assert re.fullmatch(r'[a-f0-9]{64}', voice['sha256'])
@@ -63,7 +63,7 @@ row = ui[ui.index('private fun ModelChoiceRow'):]
 assert 'verticalAlignment = Alignment.CenterVertically' in row
 assert 'Alignment.Top' not in row and 'onClick = null' in row
 assert ui.count('.selectableGroup()') == 2
-print('PASS: 102 pinned public voice metadata entries, no embedding assets, 5 language counts, original German identities; shared centered model row')
+print('PASS: 108 pinned public voice metadata entries, no embedding assets, 6 language counts, original German identities; shared centered model row')
 
 assert 'VoicePacks.download' not in ui
 activity = (app / 'src/main/java/ai/gradium/phonon/tts/SettingsActivity.kt').read_text()

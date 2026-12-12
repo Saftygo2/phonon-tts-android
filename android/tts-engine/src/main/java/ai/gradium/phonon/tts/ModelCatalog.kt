@@ -43,6 +43,12 @@ object ModelCatalog {
             ModelFile("model.q8.gguf", 74553568, "e1ab3d6a1a6835ab73ac1fc1b326c9a8238292c101d2050296413ab30dba7681", false),
             ModelFile("default-voice.safetensors", 256136, "dc537478eaadc1a5257fcda2e3501ab81e14c111a5d95a5838f350db2afd0f1a", false),
         )),
+        DownloadModel("phonon-40m-pl", listOf("pl"), R.string.polish, "gradium/phonon-40m-pl", "bedb08b99d9e5470eb17fc0005b0049c7e54f748", true, listOf(
+            ModelFile("config.json", 4241, "d8c948528579632a10f8906bd44d5c9db3394d52a574ef2e32f7cbdc920659e6", true),
+            ModelFile("tokenizer.json", 278753, "0def7218c0ff5cfeacacb756007e321221147fc07a984cb3b83e5607d6f8bff8", true),
+            ModelFile("model.q8.gguf", 74553568, "6a074e442fd108a0c2bcb02d3b4aab6c7f7dd18bba2efa7f537a6c3d21de6e1d", false),
+            ModelFile("default-voice.safetensors", 256136, "a9e4d879b4b0c603526e1ab1cf7505203bf686622e63f84db2584c8ad5bab1d2", false),
+        )),
         DownloadModel("phonon-40m-multilingual", listOf("en","de","fr","es","pt"), R.string.multilingual, "gradium/phonon-40m-multilingual", "1537ce46c64f42903e0d608b132ccb073dac46d2", true, listOf(
             ModelFile("config.json", 4674, "5ddd955511e851a1f8c744ac23b69eb6000565d5", true),
             ModelFile("tokenizer.json", 277749, "e2d7bebf27916234f26883ad8e55c5219d0ae148", true),

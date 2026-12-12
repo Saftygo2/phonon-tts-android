@@ -58,6 +58,7 @@
   <string name="french">Francés · 40M</string>
   <string name="spanish">Español · 40M</string>
   <string name="portuguese">Portugués · 40M</string>
+  <string name="polish">Polaco · 40M</string>
   <string name="activation_error">No se pudo cargar el modelo. Revisa los archivos del checkpoint.</string>
   <string name="operation_failed">Error de instalación. Revisa el almacenamiento, la red, los archivos del checkpoint y la autorización de acceso al modelo e inténtalo de nuevo. Se conservan las instalaciones existentes.</string>
   <string name="legacy_model">Modelo existente (conservado)</string>

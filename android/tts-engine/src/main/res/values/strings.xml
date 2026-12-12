@@ -58,6 +58,7 @@
   <string name="french">French · 40M</string>
   <string name="spanish">Spanish · 40M</string>
   <string name="portuguese">Portuguese · 40M</string>
+  <string name="polish">Polish · 40M</string>
   <string name="activation_error">Model activation failed. Check checkpoint files.</string>
   <string name="operation_failed">Installation failed. Check storage, network, checkpoint files and model access approval; then retry. Existing installations are preserved.</string>
   <string name="legacy_model">Existing model (preserved)</string>

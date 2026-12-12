@@ -1,0 +1,85 @@
+{
+  "repo": "gradium/phonon-voices",
+  "revision": "bedb08b99d9e5470eb17fc0005b0049c7e54f748",
+  "voices": [
+    {
+      "filename": "voices/AdkkAibS2NuBXIoo.safetensors",
+      "name": "Karolina",
+      "voice_id": "AdkkAibS2NuBXIoo",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Young Adult",
+      "description": "Friendly and attentive, with a silky lower tone and a steady pace that keeps callers at ease. Designed for customer support lines and help desks.",
+      "bytes": 256136,
+      "sha256": "bd8d51c3be84eea18fadde3f7d83ab6253de81c87504177b355bec85e13f2f3d",
+      "asset": "additional-voices/AdkkAibS2NuBXIoo.safetensors"
+    },
+    {
+      "filename": "voices/wzz1LszeW9kOSsYy.safetensors",
+      "name": "Marta",
+      "voice_id": "wzz1LszeW9kOSsYy",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Middle-age",
+      "description": "Relaxed and conversational, like a host chatting with a guest. Suits podcasts, talk shows and explainers.",
+      "bytes": 256136,
+      "sha256": "51c84773282b8282f6e8662e1fc43e87d9c4611f205e0a0306eca12e5ce7577b",
+      "asset": "additional-voices/wzz1LszeW9kOSsYy.safetensors"
+    },
+    {
+      "filename": "voices/3cGDqxECSIwbbKst.safetensors",
+      "name": "Natalia",
+      "voice_id": "3cGDqxECSIwbbKst",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Middle-age",
+      "description": "Unhurried and natural, the Polish voice for long-form talk, interviews and episode intros.",
+      "bytes": 256136,
+      "sha256": "b6355b62993cdf4ef7ae8edfcafd1c177a94631bfebc2403f7ddb78a2734c4f6",
+      "asset": "additional-voices/3cGDqxECSIwbbKst.safetensors"
+    },
+    {
+      "filename": "voices/HRhovt10DHZWtLT9.safetensors",
+      "name": "Paweł",
+      "voice_id": "HRhovt10DHZWtLT9",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Patient and reassuring, with a higher tone. Works for customer support, claims and order tracking.",
+      "bytes": 256136,
+      "sha256": "c332b6975eb6038ef5e93037f91ef4d8af530a3ac8bda8a1057aafb5b5865da5",
+      "asset": "additional-voices/HRhovt10DHZWtLT9.safetensors"
+    },
+    {
+      "filename": "voices/0Pak5sD3E4uyVSpb.safetensors",
+      "name": "Łukasz",
+      "voice_id": "0Pak5sD3E4uyVSpb",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Poised and evocative, made for documentaries, nature films and slow, thoughtful narration.",
+      "bytes": 256136,
+      "sha256": "05ee2d3e67b08ac442519e5486594adb22b47f2d69d7e52903b436139378ae99",
+      "asset": "additional-voices/0Pak5sD3E4uyVSpb.safetensors"
+    },
+    {
+      "filename": "voices/1JsurIoznDCTSXrT.safetensors",
+      "name": "Michał",
+      "voice_id": "1JsurIoznDCTSXrT",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Low, composed and easy to trust. Brings calm to complaints, billing questions and service calls.",
+      "bytes": 256136,
+      "sha256": "e38677041ebdb247506ee894ffe5efe445e0065debe30421954ca1608a8d9937",
+      "asset": "additional-voices/1JsurIoznDCTSXrT.safetensors"
+    }
+  ],
+  "license": "apache-2.0"
+}

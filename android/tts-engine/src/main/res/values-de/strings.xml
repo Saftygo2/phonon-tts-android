@@ -58,6 +58,7 @@
   <string name="french">Französisch · 40M</string>
   <string name="spanish">Spanisch · 40M</string>
   <string name="portuguese">Portugiesisch · 40M</string>
+  <string name="polish">Polnisch · 40M</string>
   <string name="activation_error">Modell konnte nicht geladen werden. Checkpoint-Dateien prüfen.</string>
   <string name="operation_failed">Installation fehlgeschlagen. Speicher, Netzwerk, Checkpoint-Dateien und Modellfreigabe prüfen und erneut versuchen. Vorhandene Installationen bleiben erhalten.</string>
   <string name="legacy_model">Vorhandenes Modell (beibehalten)</string>

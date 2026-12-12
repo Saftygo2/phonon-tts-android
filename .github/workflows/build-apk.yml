@@ -1,0 +1,154 @@
+name: Build Release APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RUST_VERSION: "1.99.1"
+  CARGO_NDK_VERSION: "4.1.2"
+  NDK_VERSION: "27.2.12479018"
+  JAVA_VERSION: "17"
+  GRADLE_VERSION: "8.7"
+
+jobs:
+  build:
+    name: Build APK (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, x86_64]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'gradle'
+
+      - name: Install Rust ${{ env.RUST_VERSION }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: aarch64-linux-android, x86_64-linux-android
+          components: rust-src
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --version ${{ env.CARGO_NDK_VERSION }} --locked
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: ${{ env.NDK_VERSION }}
+
+      - name: Cache cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}-${{ matrix.abi }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Build libptts_ffi.so (${{ matrix.abi }})
+        working-directory: ./android
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          export CARGO_TARGET_DIR=$(pwd)/../target
+          export RUSTFLAGS="${RUSTFLAGS} -C link-arg=--max-page-size=16384"
+          if [ "${{ matrix.abi }}" = "arm64-v8a" ]; then
+            export RUSTFLAGS="${RUSTFLAGS} -C target-feature=+dotprod,+fp16"
+          fi
+          cargo ndk \
+            --platform 24 \
+            -t ${{ matrix.abi }} \
+            -o tts-engine/src/main/jniLibs \
+            build --release -p ptts-ffi
+
+      - name: Assemble Release APK (${{ matrix.abi }})
+        working-directory: ./android
+        run: |
+          ./gradlew assembleRelease \
+            -PabiFilters=${{ matrix.abi }} \
+            --no-daemon \
+            --info
+
+      - name: Upload APK artifact (${{ matrix.abi }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: phonon-tts-${{ matrix.abi }}-unsigned
+          path: android/tts-engine/build/outputs/apk/release/*.apk
+          retention-days: 30
+
+  release:
+    name: Create Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download all APK artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: phonon-tts-*-unsigned
+          merge-multiple: true
+
+      - name: Verify artifacts
+        run: |
+          ls -la artifacts/
+          test -f artifacts/app-arm64-v8a-release-unsigned.apk
+          test -f artifacts/app-x86_64-release-unsigned.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Phonon TTS ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body: |
+            Unsigned release APKs (manual signing required).
+            
+            **Installation:**
+            1. Download the APK for your architecture
+            2. Sign it: `apksigner sign --ks your.keystore --out signed.apk unsigned.apk`
+            3. Install: `adb install signed.apk`
+            
+            **Architectures:**
+            - `arm64-v8a` — modern 64-bit ARM devices (most phones since 2016)
+            - `x86_64` — emulators and Intel-based devices
+            
+            **Models:** Uses your own HF_TOKEN for gated models (phonon-40m-pl, phonon-40m-de, etc.)
+          files: |
+            artifacts/app-arm64-v8a-release-unsigned.apk
+            artifacts/app-x86_64-release-unsigned.apk
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

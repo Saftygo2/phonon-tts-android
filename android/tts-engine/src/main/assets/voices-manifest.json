@@ -1,6 +1,6 @@
 {
   "repo": "gradium/phonon-voices",
-  "revision": "0ee17205f254b5abc43b266c8a0f215565c352f7",
+  "revision": "bedb08b99d9e5470eb17fc0005b0049c7e54f748",
   "voices": [
     {
       "filename": "voices/NbpkqMVS3CJeq2j8.safetensors",
@@ -329,7 +329,7 @@
     },
     {
       "filename": "voices/3p0eIGbkmny71GlA.safetensors",
-      "name": "Luc\u00eda-Sol",
+      "name": "Lucía-Sol",
       "voice_id": "3p0eIGbkmny71GlA",
       "language": "es",
       "locale": "es-es",
@@ -784,7 +784,7 @@
     },
     {
       "filename": "voices/FXxJ9mANRq6BCTX5.safetensors",
-      "name": "No\u00e9mie",
+      "name": "Noémie",
       "voice_id": "FXxJ9mANRq6BCTX5",
       "language": "fr",
       "locale": "fr-fr",
@@ -823,7 +823,7 @@
     },
     {
       "filename": "voices/s048cR1l2Jmu4k3B.safetensors",
-      "name": "Ma\u00eblys",
+      "name": "Maëlys",
       "voice_id": "s048cR1l2Jmu4k3B",
       "language": "fr",
       "locale": "fr-fr",
@@ -849,7 +849,7 @@
     },
     {
       "filename": "voices/YhIHaAfQ0cQPDV9R.safetensors",
-      "name": "Sol\u00e8ne",
+      "name": "Solène",
       "voice_id": "YhIHaAfQ0cQPDV9R",
       "language": "fr",
       "locale": "fr-fr",
@@ -966,7 +966,7 @@
     },
     {
       "filename": "voices/K8mj96kYHMy8q3Hb.safetensors",
-      "name": "D\u00e9bora",
+      "name": "Débora",
       "voice_id": "K8mj96kYHMy8q3Hb",
       "language": "pt",
       "locale": "pt-br",
@@ -1005,7 +1005,7 @@
     },
     {
       "filename": "voices/gOc90Rjmv5CobHCj.safetensors",
-      "name": "Fl\u00e1via",
+      "name": "Flávia",
       "voice_id": "gOc90Rjmv5CobHCj",
       "language": "pt",
       "locale": "pt-br",
@@ -1044,7 +1044,7 @@
     },
     {
       "filename": "voices/6HftnVU1XqVBJS8t.safetensors",
-      "name": "Kau\u00e3",
+      "name": "Kauã",
       "voice_id": "6HftnVU1XqVBJS8t",
       "language": "pt",
       "locale": "pt-br",
@@ -1070,7 +1070,7 @@
     },
     {
       "filename": "voices/JYtmeaysoaR0Wybf.safetensors",
-      "name": "Ot\u00e1vio",
+      "name": "Otávio",
       "voice_id": "JYtmeaysoaR0Wybf",
       "language": "pt",
       "locale": "pt-br",
@@ -1161,7 +1161,7 @@
     },
     {
       "filename": "voices/Vvakv7iWZCUrBooR.safetensors",
-      "name": "H\u00e9l\u00e8ne",
+      "name": "Hélène",
       "voice_id": "Vvakv7iWZCUrBooR",
       "language": "fr",
       "locale": "fr-fr",
@@ -1327,6 +1327,84 @@
       "bytes": 256136,
       "sha256": "f390c09f5e279c0f2171995a534b92f5ca5c83443906879da68fc27445f89d89",
       "asset": "additional-voices/QXNr0SvkukLB4wPq.safetensors"
+    },
+    {
+      "filename": "voices/AdkkAibS2NuBXIoo.safetensors",
+      "name": "Karolina",
+      "voice_id": "AdkkAibS2NuBXIoo",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Young Adult",
+      "description": "Friendly and attentive, with a silky lower tone and a steady pace that keeps callers at ease. Designed for customer support lines and help desks.",
+      "bytes": 256136,
+      "sha256": "bd8d51c3be84eea18fadde3f7d83ab6253de81c87504177b355bec85e13f2f3d",
+      "asset": "additional-voices/AdkkAibS2NuBXIoo.safetensors"
+    },
+    {
+      "filename": "voices/wzz1LszeW9kOSsYy.safetensors",
+      "name": "Marta",
+      "voice_id": "wzz1LszeW9kOSsYy",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Middle-age",
+      "description": "Relaxed and conversational, like a host chatting with a guest. Suits podcasts, talk shows and explainers.",
+      "bytes": 256136,
+      "sha256": "51c84773282b8282f6e8662e1fc43e87d9c4611f205e0a0306eca12e5ce7577b",
+      "asset": "additional-voices/wzz1LszeW9kOSsYy.safetensors"
+    },
+    {
+      "filename": "voices/3cGDqxECSIwbbKst.safetensors",
+      "name": "Natalia",
+      "voice_id": "3cGDqxECSIwbbKst",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "female",
+      "age": "Middle-age",
+      "description": "Unhurried and natural, the Polish voice for long-form talk, interviews and episode intros.",
+      "bytes": 256136,
+      "sha256": "b6355b62993cdf4ef7ae8edfcafd1c177a94631bfebc2403f7ddb78a2734c4f6",
+      "asset": "additional-voices/3cGDqxECSIwbbKst.safetensors"
+    },
+    {
+      "filename": "voices/HRhovt10DHZWtLT9.safetensors",
+      "name": "Paweł",
+      "voice_id": "HRhovt10DHZWtLT9",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Patient and reassuring, with a higher tone. Works for customer support, claims and order tracking.",
+      "bytes": 256136,
+      "sha256": "c332b6975eb6038ef5e93037f91ef4d8af530a3ac8bda8a1057aafb5b5865da5",
+      "asset": "additional-voices/HRhovt10DHZWtLT9.safetensors"
+    },
+    {
+      "filename": "voices/0Pak5sD3E4uyVSpb.safetensors",
+      "name": "Łukasz",
+      "voice_id": "0Pak5sD3E4uyVSpb",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Poised and evocative, made for documentaries, nature films and slow, thoughtful narration.",
+      "bytes": 256136,
+      "sha256": "05ee2d3e67b08ac442519e5486594adb22b47f2d69d7e52903b436139378ae99",
+      "asset": "additional-voices/0Pak5sD3E4uyVSpb.safetensors"
+    },
+    {
+      "filename": "voices/1JsurIoznDCTSXrT.safetensors",
+      "name": "Michał",
+      "voice_id": "1JsurIoznDCTSXrT",
+      "language": "pl",
+      "locale": "pl-pl",
+      "gender": "male",
+      "age": "Middle-age",
+      "description": "Low, composed and easy to trust. Brings calm to complaints, billing questions and service calls.",
+      "bytes": 256136,
+      "sha256": "e38677041ebdb247506ee894ffe5efe445e0065debe30421954ca1608a8d9937",
+      "asset": "additional-voices/1JsurIoznDCTSXrT.safetensors"
     }
   ],
   "license": "apache-2.0"
