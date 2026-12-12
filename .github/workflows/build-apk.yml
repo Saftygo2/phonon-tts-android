@@ -81,7 +81,8 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           export CARGO_TARGET_DIR=$(pwd)/../target
-          export RUSTFLAGS="${RUSTFLAGS} -C link-arg=--max-page-size=16384"
+          # Android 15 (API 35) requires 16KB page alignment; use -z,max-page-size=16384 for lld
+          export RUSTFLAGS="${RUSTFLAGS} -C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384"
           if [ "${{ matrix.abi }}" = "arm64-v8a" ]; then
             export RUSTFLAGS="${RUSTFLAGS} -C target-feature=+dotprod,+fp16"
           fi
