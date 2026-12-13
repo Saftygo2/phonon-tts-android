@@ -92,6 +92,13 @@ jobs:
           path: android/jniLibs/${{ matrix.abi }}/libptts_ffi.so
           retention-days: 7
 
+      - name: Upload voices manifest from upstream
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-voices-manifest
+          path: android/tts-engine/src/main/assets/voices-manifest.json
+          retention-days: 7
+
       - name: Set output path
         id: set-output
         run: |
@@ -119,6 +126,18 @@ jobs:
         with:
           name: upstream-lib-${{ matrix.abi }}
           path: android/jniLibs/${{ matrix.abi }}
+
+      - name: Download upstream voices manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-voices-manifest
+          path: upstream-assets
+
+      - name: Replace voices manifest with upstream version (includes Polish voices)
+        run: |
+          cp upstream-assets/voices-manifest.json android/tts-engine/src/main/assets/voices-manifest.json
+          echo "Updated voices-manifest.json with upstream version (includes Polish voices)"
+          cat android/tts-engine/src/main/assets/voices-manifest.json | grep -c '"language": "pl"' || echo "WARNING: No Polish voices found!"
 
       - name: Verify native lib
         run: |
@@ -232,6 +251,7 @@ jobs:
             
             Built from:
             - **Native library**: gradium-ai/xn-ptts@${{ github.event.inputs.upstream_ref }} (has Polish `pl` language support)
+            - **Voices manifest**: gradium-ai/xn-ptts@${{ github.event.inputs.upstream_ref }} (includes 6 Polish voices)
             - **UI app**: Zwiebelrostbraten/phonon-tts-android@${{ github.event.inputs.fork_ref }} (full voice selection, preview, model download UI)
             
             **Signed (debug keystore) APKs** — ready to install directly:
@@ -251,7 +271,7 @@ jobs:
             - Full voice selection UI with categories (Polish, English, Spanish, French, German, Portuguese, Characters)
             - Voice preview / test playback
             - Model download from Hugging Face
-            - Polish voices: Karolina, Marta, Natalia, Paweł, Łukasz, Michał
+            - **Polish voices: Karolina, Marta, Natalia, Paweł, Łukasz, Michał**
             - Uses your own HF_TOKEN for gated models (phonon-40m-pl, etc.)
             
             Debug keystore: CN=Android Debug,O=Android,C=US (storepass=android, keypass=android)
